@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/api_result.dart';
 import '../data/lines_repository.dart';
 
 class LineDetailScreen extends ConsumerWidget {
@@ -13,18 +14,24 @@ class LineDetailScreen extends ConsumerWidget {
     final lineAsync = ref.watch(lineProvider(lineId));
     final routeAsync = ref.watch(lineRouteProvider(lineId));
 
+    void refresh() {
+      ref.invalidate(lineProvider(lineId));
+      ref.invalidate(lineRouteProvider(lineId));
+    }
+
     return Scaffold(
       appBar: AppBar(
+        actions: [IconButton(tooltip: 'Refresh', onPressed: refresh, icon: const Icon(Icons.refresh))],
         title: lineAsync.when(
           data: (line) => Text('${line.shortName} · ${line.longName ?? line.shortName}'),
           loading: () => const Text('Line'),
-          error: (_, __) => const Text('Line'),
+          error: (_, __) => Text(lineAsync.valueOrNull?.shortName ?? 'Line'),
         ),
       ),
-      body: routeAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Failed to load route: $error')),
-        data: (route) => ListView.builder(
+      body: ApiResult(
+        result: routeAsync,
+        onRetry: refresh,
+        builder: (route) => ListView.builder(
           itemCount: route.stops.length,
           itemBuilder: (context, index) {
             final routeStop = route.stops[index];

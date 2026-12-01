@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/api_result.dart';
 import '../../favourites/data/favourites_controller.dart';
 import '../data/lines_repository.dart';
 
@@ -32,11 +33,22 @@ class _LinesScreenState extends ConsumerState<LinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final linesAsync = ref.watch(linesListProvider);
+    final query = ref.watch(linesSearchQueryProvider);
+    final provider = linesListProvider(query);
+    final linesAsync = ref.watch(provider);
     final favourites = ref.watch(favouritesControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lines')),
+      appBar: AppBar(
+        title: const Text('Lines'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(provider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -51,10 +63,10 @@ class _LinesScreenState extends ConsumerState<LinesScreen> {
             ),
           ),
           Expanded(
-            child: linesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text('Failed to load lines: $error')),
-              data: (lines) => ListView.builder(
+            child: ApiResult(
+              result: linesAsync,
+              onRetry: () => ref.invalidate(provider),
+              builder: (lines) => ListView.builder(
                 itemCount: lines.length,
                 itemBuilder: (context, index) {
                   final line = lines[index];

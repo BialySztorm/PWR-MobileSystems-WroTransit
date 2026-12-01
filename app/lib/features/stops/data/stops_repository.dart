@@ -41,8 +41,7 @@ final stopsRepositoryProvider = Provider<StopsRepository>((ref) => StopsReposito
 
 final stopsSearchQueryProvider = StateProvider<String>((ref) => '');
 
-final stopsListProvider = FutureProvider<List<Stop>>((ref) {
-  final query = ref.watch(stopsSearchQueryProvider);
+final stopsListProvider = FutureProvider.autoDispose.family<List<Stop>, String>((ref, query) {
   return ref.read(stopsRepositoryProvider).getStops(query: query);
 });
 
