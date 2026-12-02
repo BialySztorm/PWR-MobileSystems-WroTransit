@@ -2,4 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'http_client.dart';
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final client = ApiClient();
+  ref.onDispose(client.close);
+  return client;
+});

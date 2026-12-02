@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/http_client.dart';
 import '../../lines/data/lines_repository.dart';
 import '../../stops/data/stops_repository.dart';
 import '../data/favourites_controller.dart';
@@ -60,7 +61,9 @@ class _FavouriteStopTile extends ConsumerWidget {
       loading: () => const ListTile(leading: Icon(Icons.place), title: Text('Loading...')),
       error: (error, _) => ListTile(
         leading: const Icon(Icons.place),
-        title: Text('Failed to load stop: $error'),
+        title: Text(stopAsync.valueOrNull?.name ?? 'Stop $stopId'),
+        subtitle: Text(apiErrorMessage(error)),
+        trailing: IconButton(tooltip: 'Retry', icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(stopProvider(stopId))),
       ),
       data: (stop) => ListTile(leading: const Icon(Icons.place), title: Text(stop.name)),
     );
@@ -80,7 +83,9 @@ class _FavouriteLineTile extends ConsumerWidget {
           const ListTile(leading: Icon(Icons.directions_bus), title: Text('Loading...')),
       error: (error, _) => ListTile(
         leading: const Icon(Icons.directions_bus),
-        title: Text('Failed to load line: $error'),
+        title: Text(lineAsync.valueOrNull?.shortName ?? 'Line $lineId'),
+        subtitle: Text(apiErrorMessage(error)),
+        trailing: IconButton(tooltip: 'Retry', icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(lineProvider(lineId))),
       ),
       data: (line) => ListTile(
         leading: Icon(line.isTram ? Icons.tram : Icons.directions_bus),

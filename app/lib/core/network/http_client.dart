@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -23,17 +24,26 @@ class ApiClient {
     final uri = Uri.parse('${AppConfig.apiBaseUrl}$path').replace(
       queryParameters: query,
     );
-    final response = await _client.get(uri);
+    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
 
-    if (response.statusCode >= 400) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(response.statusCode, response.body);
     }
 
     return jsonDecode(response.body);
   }
 
+  void close() => _client.close();
+
   Future<List<dynamic>> getList(String path, {Map<String, String>? query}) async {
     final result = await get(path, query: query);
     return result as List<dynamic>;
   }
+}
+
+String apiErrorMessage(Object error) {
+  if (error is TimeoutException) return 'Request timed out. Try again.';
+  if (error is http.ClientException) return 'Cannot reach the server. Check your connection.';
+  if (error is ApiException) return 'Server error (${error.statusCode}). Try again.';
+  return 'Could not load data. Try again.';
 }

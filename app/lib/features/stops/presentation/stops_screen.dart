@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/api_result.dart';
 import '../../favourites/data/favourites_controller.dart';
 import '../data/stops_repository.dart';
 
@@ -32,11 +33,22 @@ class _StopsScreenState extends ConsumerState<StopsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final stopsAsync = ref.watch(stopsListProvider);
+    final query = ref.watch(stopsSearchQueryProvider);
+    final provider = stopsListProvider(query);
+    final stopsAsync = ref.watch(provider);
     final favourites = ref.watch(favouritesControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stops')),
+      appBar: AppBar(
+        title: const Text('Stops'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(provider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -51,10 +63,10 @@ class _StopsScreenState extends ConsumerState<StopsScreen> {
             ),
           ),
           Expanded(
-            child: stopsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text('Failed to load stops: $error')),
-              data: (stops) => ListView.builder(
+            child: ApiResult(
+              result: stopsAsync,
+              onRetry: () => ref.invalidate(provider),
+              builder: (stops) => ListView.builder(
                 itemCount: stops.length,
                 itemBuilder: (context, index) {
                   final stop = stops[index];

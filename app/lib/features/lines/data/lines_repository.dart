@@ -35,8 +35,7 @@ final linesRepositoryProvider = Provider<LinesRepository>((ref) => LinesReposito
 
 final linesSearchQueryProvider = StateProvider<String>((ref) => '');
 
-final linesListProvider = FutureProvider<List<Line>>((ref) {
-  final query = ref.watch(linesSearchQueryProvider);
+final linesListProvider = FutureProvider.autoDispose.family<List<Line>, String>((ref, query) {
   return ref.read(linesRepositoryProvider).getLines(query: query);
 });
 
